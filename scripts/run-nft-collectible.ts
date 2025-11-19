@@ -11,33 +11,33 @@ const COUNT = 5;
 async function main() {
   const [deployer] = await ethers.getSigners();
   
-  const escrowAddress = process.env.ESCROW_CONTRACT_ADDRESS;
-  if (!escrowAddress) {
-    throw new Error("Missing required environment variables [ESCROW_CONTRACT_ADDRESS]");
-  }
+  // const escrowAddress = process.env.ESCROW_CONTRACT_ADDRESS;
+  // if (!escrowAddress) {
+  //   throw new Error("Missing required environment variables [ESCROW_CONTRACT_ADDRESS]");
+  // }
   const astraNFTCollectibleProxyAddress = process.env.ASTRA_NFT_COLLECTIBLE_CONTRACT_ADDRESS;
   if (!astraNFTCollectibleProxyAddress) {
     throw new Error("Missing required environment variables [ASTRA_NFT_COLLECTIBLE_CONTRACT_ADDRESS]");
   }
   const astraNFTCollectibleProxy = await ethers.getContractAt("AstraNFTCollectible", astraNFTCollectibleProxyAddress);
 
-  const htsAddress = "0x0000000000000000000000000000000000000167";
-  const usdcTokenAddress = "0x0000000000000000000000000000000000068cda";
-  const hts = await ethers.getContractAt("IHederaTokenService", htsAddress);
-  const amount = ethers.parseUnits("1.1", 6);
-  console.log("amount: ", amount.toString());
+  // const htsAddress = "0x0000000000000000000000000000000000000167";
+  // const usdcTokenAddress = "0x0000000000000000000000000000000000068cda";
+  // const hts = await ethers.getContractAt("IHederaTokenService", htsAddress);
+  // const amount = ethers.parseUnits("1.1", 6);
+  // console.log("amount: ", amount.toString());
 
-  // Update the Escrow contract address in the AstraNFTCollectible contract
-  console.log("Updating the Escrow contract address in the AstraNFTCollectible contract...");
-  const updateEscrowAddressTx = await astraNFTCollectibleProxy.updateEscrowAddress(escrowAddress);
-  const updateEscrowAddressReceipt = await updateEscrowAddressTx.wait();
-  console.log("update escrow address status: ", updateEscrowAddressReceipt?.status === 1 ? "success" : "failed");
+  // // Update the Escrow contract address in the AstraNFTCollectible contract
+  // console.log("Updating the Escrow contract address in the AstraNFTCollectible contract...");
+  // const updateEscrowAddressTx = await astraNFTCollectibleProxy.updateEscrowAddress(escrowAddress);
+  // const updateEscrowAddressReceipt = await updateEscrowAddressTx.wait();
+  // console.log("update escrow address status: ", updateEscrowAddressReceipt?.status === 1 ? "success" : "failed");
 
-  // Associate USDC token to astraNFTProxy contract
-  console.log("Associating USDC token to astraNFTProxy contract...");
-  const associateTx = await astraNFTCollectibleProxy.associateUsdcToken();
-  const associateReceipt = await associateTx.wait();
-  console.log("associate status: ", associateReceipt?.status === 1 ? "success" : "failed");
+  // // Associate USDC token to astraNFTProxy contract
+  // console.log("Associating USDC token to astraNFTProxy contract...");
+  // const associateTx = await astraNFTCollectibleProxy.associateUsdcToken();
+  // const associateReceipt = await associateTx.wait();
+  // console.log("associate status: ", associateReceipt?.status === 1 ? "success" : "failed");
 
 
   // Approve the contract to spend the tokens
@@ -103,31 +103,31 @@ async function main() {
   //   console.log("NFTMinted event not found in logs");
   // }
 
-  // try {
-  //   const tokenIds = await astraNFTCollectibleProxy.tokensOfOwner(MINT_RECIPIENT);
-  //   console.log("tokenIds: ", tokenIds);
-  //   for (const tokenId of tokenIds) {
-  //     const promise = Promise.all([
-  //       astraNFTCollectibleProxy.getOwner(tokenId),
-  //       astraNFTCollectibleProxy.getDesignId(tokenId),
-  //       astraNFTCollectibleProxy.getDesignName(tokenId),
-  //       astraNFTCollectibleProxy.getDesignImage(tokenId),
-  //       astraNFTCollectibleProxy.getPrompt(tokenId),
-  //       astraNFTCollectibleProxy.tokenURI(tokenId),
-  //     ]);
-  //     const [owner, designId, designName, designImage, prompt, uri] = await promise;
-  //     console.log("NFT details:", {
-  //       owner: owner,
-  //       designId: designId,
-  //       uri: uri,
-  //       designName: designName,
-  //       designImage: designImage,
-  //       prompt: prompt,
-  //     });
-  //   }
-  // } catch (error) {
-  //   console.log("Error getting nft details:", error);
-  // }
+  try {
+    const tokenIds = await astraNFTCollectibleProxy.tokensOfOwner(MINT_RECIPIENT);
+    console.log("tokenIds: ", tokenIds);
+    for (const tokenId of tokenIds) {
+      const promise = Promise.all([
+        astraNFTCollectibleProxy.getOwner(tokenId),
+        astraNFTCollectibleProxy.getDesignId(tokenId),
+        astraNFTCollectibleProxy.getDesignName(tokenId),
+        astraNFTCollectibleProxy.getDesignImage(tokenId),
+        astraNFTCollectibleProxy.getPrompt(tokenId),
+        astraNFTCollectibleProxy.tokenURI(tokenId),
+      ]);
+      const [owner, designId, designName, designImage, prompt, uri] = await promise;
+      console.log("NFT details:", {
+        owner: owner,
+        designId: designId,
+        uri: uri,
+        designName: designName,
+        designImage: designImage,
+        prompt: prompt,
+      });
+    }
+  } catch (error) {
+    console.log("Error getting nft details:", error);
+  }
 }
 
 main().catch(console.error);

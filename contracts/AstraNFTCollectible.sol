@@ -7,11 +7,8 @@ import {Initializable} from "@openzeppelin/contracts-upgradeable/proxy/utils/Ini
 import {OwnableUpgradeable} from "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
 import {UUPSUpgradeable} from "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
 import {CountersUpgradeable} from "@openzeppelin/contracts-upgradeable/utils/CountersUpgradeable.sol";
-
-// Hedera Token Service Contracts
-import {IHederaTokenService} from "@hashgraph/smart-contracts/contracts/system-contracts/hedera-token-service/IHederaTokenService.sol";
-import {HederaResponseCodes} from "@hashgraph/smart-contracts/contracts/system-contracts/HederaResponseCodes.sol";
-
+import {IERC20Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/IERC20Upgradeable.sol";
+import { SafeERC20Upgradeable } from "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol";
 
 contract AstraNFTCollectible is
     Initializable,
@@ -20,6 +17,7 @@ contract AstraNFTCollectible is
     OwnableUpgradeable,
     UUPSUpgradeable
 {
+    using SafeERC20Upgradeable for IERC20Upgradeable;
     using CountersUpgradeable for CountersUpgradeable.Counter;
     CountersUpgradeable.Counter private _tokenIdCounter;
 
@@ -70,9 +68,8 @@ contract AstraNFTCollectible is
 
     address public treasuryAddress;
     uint256 public baseMintFee;
-    address public usdcAddress;
     address public escrowAddress;
-    IHederaTokenService public hederaTokenService;
+    IERC20Upgradeable public usdcToken;
     // Events
     event NFTMinted(
         uint256 indexed tokenId,
@@ -136,7 +133,6 @@ contract AstraNFTCollectible is
     event TreasuryUpdated(address indexed newTreasury);
     event BaseMintFeeUpdated(uint256 baseMintFee);
     event PaymentReceived(address indexed payer, uint256 amount);
-    event UsdcTokenAssociated();
     event EscrowAddressUpdated(address indexed newEscrowAddress);
     /// @custom:oz-upgrades-unsafe-allow constructor
     constructor() {
@@ -145,13 +141,11 @@ contract AstraNFTCollectible is
 
     function initialize(
       address initialOwner,
-      address _hederaTokenService,
       address _usdcAddress,
       address _treasuryAddress,
       uint256 _baseMintFee
     ) public initializer {
         require(initialOwner != address(0), "Owner cannot be zero address");
-        require(_hederaTokenService != address(0), "Hedera token service cannot be zero address");
         require(_usdcAddress != address(0), "USDC address cannot be zero address");
         require(_treasuryAddress != address(0), "Treasury address cannot be zero address");
         __ERC721_init("AstraNFTCollectible", "ASTRA-C");
@@ -159,23 +153,12 @@ contract AstraNFTCollectible is
         __Ownable_init();
         __UUPSUpgradeable_init();
 
-        hederaTokenService = IHederaTokenService(_hederaTokenService);
-        usdcAddress = _usdcAddress;
+        usdcToken = IERC20Upgradeable(_usdcAddress);
         treasuryAddress = _treasuryAddress;
         baseMintFee = _baseMintFee;
 
         // After initialization, transfer ownership
         transferOwnership(initialOwner);
-    }
-
-    /**
-     * @dev Associate the USDC token to this contract (should be called after deployment)
-     */
-    function associateUsdcToken() external onlyOwner {
-        require(usdcAddress != address(0), "USDC address cannot be zero address");
-        int64 responseCode = hederaTokenService.associateToken(address(this), usdcAddress);
-        require(responseCode == HederaResponseCodes.SUCCESS, "Associate USDC token failed");
-        emit UsdcTokenAssociated();
     }
 
     function safeMint(address to) public onlyOwner returns (uint256) {
@@ -232,7 +215,7 @@ contract AstraNFTCollectible is
       string memory prompt,
       uint256 _count
     ) public {
-        // uint totalMinted = _tokenIdCounter.current();
+        // uint256 totalMinted = _tokenIdCounter.current();
 
         // require(totalMinted + _count <= MAX_SUPPLY, "Not enough NFTs left!");
         require(_count > 0 && _count <= MAX_PER_MINT, "Cannot mint specified number of NFTs.");
@@ -240,28 +223,25 @@ contract AstraNFTCollectible is
         require(!_usedDesignIds[designId], "Design ID already in use");
         // Check allowance of USDC if sufficient
         uint256 totalFee = baseMintFee * _count;
-        (int64 responseCode, uint256 allowance) = hederaTokenService.allowance(usdcAddress, msg.sender, address(this));
-        require(responseCode == HederaResponseCodes.SUCCESS, "Allowance check failed");
+        uint256 allowance = usdcToken.allowance(msg.sender, address(this));
         require(allowance >= totalFee, "Insufficient funds for minting");
         // Collect payment
-        responseCode = hederaTokenService.transferFrom(usdcAddress, msg.sender, treasuryAddress, totalFee);
-        require(responseCode == HederaResponseCodes.SUCCESS, "Payment failed");
+        usdcToken.safeTransferFrom(msg.sender, treasuryAddress, totalFee);
         emit PaymentReceived(msg.sender, totalFee);
 
         // Mark design ID as used
         _usedDesignIds[designId] = true;
 
-        for (uint i = 0; i < _count; i++) {
+        for (uint256 i = 0; i < _count; i++) {
             _mintSingleNFT(to, designId, designName, designImage, prompt);
         }
     }
     
-    function tokensOfOwner(address _owner) public view returns (uint[] memory) {
+    function tokensOfOwner(address _owner) public view returns (uint256[] memory) {
+        uint256 tokenCount = balanceOf(_owner);
+        uint256[] memory tokensId = new uint256[](tokenCount);
 
-        uint tokenCount = balanceOf(_owner);
-        uint[] memory tokensId = new uint256[](tokenCount);
-
-        for (uint i = 0; i < tokenCount; i++) {
+        for (uint256 i = 0; i < tokenCount; i++) {
             tokensId[i] = tokenOfOwnerByIndex(_owner, i);
         }
         return tokensId;
@@ -471,6 +451,34 @@ contract AstraNFTCollectible is
         return _tokenMetadata[tokenId].usersOfDesign;
     }
 
+    /**
+     * @dev Get total quantity of NFTs with the same designId that are minted and listed
+     * @param designId The design ID to check
+     * @return totalMinted Total number of NFTs with this designId that have been minted
+     * @return totalListed Total number of NFTs with this designId that are currently listed
+     */
+    function getDesignIdStats(string memory designId) public view returns (uint256 totalMinted, uint256 totalListed) {
+        require(bytes(designId).length > 0, "Design ID cannot be empty");
+        
+        uint256 supply = totalSupply();
+        
+        for (uint256 i = 0; i < supply; i++) {
+            uint256 tokenId = tokenByIndex(i);
+            
+            // Compare designIds using keccak256 hash for gas efficiency
+            if (keccak256(bytes(_tokenMetadata[tokenId].designId)) == keccak256(bytes(designId))) {
+                totalMinted++;
+                
+                // Check if this NFT is listed
+                if (_listings[tokenId].isActive) {
+                    totalListed++;
+                }
+            }
+        }
+        
+        return (totalMinted, totalListed);
+    }
+
     // === NFT Listing Functions ===
     
     /**
@@ -545,9 +553,14 @@ contract AstraNFTCollectible is
         // Process all listings
         for (uint256 i = 0; i < tokenIdsToList.length; i++) {
             uint256 tokenId = tokenIdsToList[i];
+            
+            // Verify ownership before transfer
+            require(_isApprovedOrOwner(_msgSender(), tokenId), "Not approved or owner");
+            address currentOwner = ownerOf(tokenId);
+            require(currentOwner == _msgSender(), "Caller is not the owner");
 
             // Transfer NFT to escrow
-            _transfer(_msgSender(), escrowAddress, tokenId);
+            _transfer(currentOwner, escrowAddress, tokenId);
             require(ownerOf(tokenId) == escrowAddress, "NFT not transferred to escrow");
             
             // Create listing
@@ -702,13 +715,13 @@ contract AstraNFTCollectible is
     //     uint256 price = listing.price;
         
     //     // Transfer USDC from buyer to seller
-    //     int64 responseCode = hederaTokenService.transferFrom(
+    //     bool success = usdcToken.transferFrom(
     //         usdcAddress,
     //         _msgSender(),
     //         seller,
     //         price
     //     );
-    //     require(responseCode == HederaResponseCodes.SUCCESS, "USDC transfer failed");
+    //     require(success, "USDC transfer failed");
         
     //     // Transfer NFT from seller to buyer
     //     _transfer(seller, _msgSender(), tokenId);
@@ -832,7 +845,7 @@ contract AstraNFTCollectible is
     // The following functions are overrides required by Solidity.
     function _transfer(address from, address to, uint256 tokenId)
         internal
-        override
+        override(ERC721Upgradeable)
     {
         // If NFT is listed, unlist it when transferred
         if (_listings[tokenId].isActive) {

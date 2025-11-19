@@ -18,7 +18,7 @@ interface IAstraNFTCollectible {
         string memory designName,
         string memory designImage,
         string memory prompt,
-        uint256 count
+        uint256 _count
     ) external;
     
     function transferNFT(address to, uint256 tokenId) external;
@@ -51,19 +51,24 @@ interface IAstraNFTCollectible {
     function getUsersOfDesign(uint256 tokenId) external view returns (address[] memory);
     function getBaseMintFee() external view returns (uint256);
     function isDesignIdUsed(string memory designId) external view returns (bool);
+    function getDesignIdStats(string memory designId) external view returns (uint256 totalMinted, uint256 totalListed);
     
     // Owner Functions
     function tokensOfOwner(address owner) external view returns (uint256[] memory);
     function totalSupply() external view returns (uint256);
-    function MAX_SUPPLY() external view returns (uint256);
     function MAX_PER_MINT() external view returns (uint256);
     function setBaseURI(string memory _baseTokenURI) external;
+    
+    // Public State Variables (getters)
+    function escrowAddress() external view returns (address);
+    function treasuryAddress() external view returns (address);
+    function baseMintFee() external view returns (uint256);
+    function baseTokenURI() external view returns (string memory);
     
     // Configuration Functions
     function updateTreasuryAddress(address _treasuryAddress) external;
     function updateEscrowAddress(address _escrowAddress) external;
     function updateBaseMintFee(uint256 _baseMintFee) external;
-    function associateUsdcToken() external;
     
     // Standard ERC721 Functions
     function ownerOf(uint256 tokenId) external view returns (address);

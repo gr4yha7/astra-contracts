@@ -2,10 +2,12 @@
 pragma solidity ^0.8.28;
 import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/security/ReentrancyGuard.sol";
+import {IERC20Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/IERC20Upgradeable.sol";
+import { SafeERC20Upgradeable } from "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol";
 
 // Hedera Token Service Contracts
-import {IHederaTokenService} from "@hashgraph/smart-contracts/contracts/system-contracts/hedera-token-service/IHederaTokenService.sol";
-import {HederaResponseCodes} from "@hashgraph/smart-contracts/contracts/system-contracts/HederaResponseCodes.sol";
+    // import {IHederaTokenService} from "@hashgraph/smart-contracts/contracts/system-contracts/hedera-token-service/IHederaTokenService.sol";
+    // import {HederaResponseCodes} from "@hashgraph/smart-contracts/contracts/system-contracts/HederaResponseCodes.sol";
 import {IAstraNFTCollectible} from "./IAstraNFTCollectible.sol";
 
 /**
@@ -13,6 +15,7 @@ import {IAstraNFTCollectible} from "./IAstraNFTCollectible.sol";
  * @dev Handles milestone-based payments for work between shoppers, makers, and agents
  */
 contract Escrow is Ownable, ReentrancyGuard {
+    using SafeERC20Upgradeable for IERC20Upgradeable;
     // Constants
     uint8 private constant TOTAL_MILESTONES = 3;
     uint8 private constant TREASURY_PERCENTAGE = 10;
@@ -46,9 +49,9 @@ contract Escrow is Ownable, ReentrancyGuard {
     mapping(address => uint256[]) public shopperEscrows; // shopper => escrow ids
     EscrowData[] public allEscrows;
     uint256 private nextEscrowId;
-    IHederaTokenService public hederaTokenService;
+    // IHederaTokenService public hederaTokenService;
+    IERC20Upgradeable public usdcToken;
     address public treasuryAddress;
-    address public usdcAddress;
     address public astraNFTCollectibleAddress;
     // Events
     event FundsDeposited(address indexed shopper, address indexed agent, uint256 amount);
@@ -63,53 +66,27 @@ contract Escrow is Ownable, ReentrancyGuard {
     error InsufficientBalance();
     error Unauthorized();
     error MilestoneLimitReached();
-    error TokenTransferFailed(int64 responseCode);
-    error DepositFailed(int64 responseCode);
-    error AssociateTokenFailed(int64 responseCode, address account);
     
     /**
      * @dev Constructor sets the USDC token address
-     * @param _hederaTokenService The Hedera token service contract address
+     * @param _treasuryAddress The treasury address
      * @param _usdcAddress The USDC token contract address
      * @param _astraNFTCollectibleAddress The Astra NFT Collectible contract address
      */
     constructor(
         address _treasuryAddress,
-        address _hederaTokenService,
         address _usdcAddress,
         address _astraNFTCollectibleAddress
     ) {
         if (
             _treasuryAddress == address(0) ||
-            _hederaTokenService == address(0) ||
             _usdcAddress == address(0) ||
             _astraNFTCollectibleAddress == address(0)
         ) revert InvalidAddress();
         treasuryAddress = _treasuryAddress;
-        hederaTokenService = IHederaTokenService(_hederaTokenService);
-        usdcAddress = _usdcAddress;
+        usdcToken = IERC20Upgradeable(_usdcAddress);
         astraNFTCollectibleAddress = _astraNFTCollectibleAddress;
         nextEscrowId = 1;
-    }
-
-    /**
-     * @dev Associate the USDC token to this contract (should be called after deployment)
-     * @return responseCode The response code from the association
-     */
-    function associateUsdcTokenToContract() external returns (int64) {
-        int64 responseCode = hederaTokenService.associateToken(address(this), usdcAddress);
-        if (responseCode != int64(HederaResponseCodes.SUCCESS)) revert AssociateTokenFailed(responseCode, address(this));
-        return responseCode;
-    }
-
-    /**
-     * @dev Safely convert uint256 to int64 for Hedera token transfers
-     * @param value The uint256 value to convert
-     * @return The int64 value
-     */
-    function safeUint256ToInt64(uint256 value) internal pure returns (int64) {
-        require(value <= 9223372036854775807, "Value too large for int64"); // 2^63 - 1
-        return int64(uint64(value));
     }
 
     /**
@@ -122,8 +99,7 @@ contract Escrow is Ownable, ReentrancyGuard {
         if (agent == address(0)) revert InvalidAddress();
  
         // Transfer the tokens from the sender to the escrow contract
-        int64 responseCode = hederaTokenService.transferFrom(usdcAddress, msg.sender, address(this), amount);
-        if (responseCode != int64(HederaResponseCodes.SUCCESS)) revert DepositFailed(responseCode);
+        usdcToken.safeTransferFrom(msg.sender, address(this), amount);
         deposits[msg.sender][agent] += amount;
         
         emit FundsDeposited(msg.sender, agent, amount);
@@ -202,8 +178,7 @@ contract Escrow is Ownable, ReentrancyGuard {
             escrow.remainingBalance -= paymentAmount;
             
             // Transfer payment to maker
-            int64 responseCode = hederaTokenService.transferToken(usdcAddress, address(this), escrow.maker, safeUint256ToInt64(paymentAmount));
-            if (responseCode != int64(HederaResponseCodes.SUCCESS)) revert TokenTransferFailed(responseCode);
+            usdcToken.safeTransfer(escrow.maker, paymentAmount);
             emit PaymentReleased(escrowId, escrow.maker, paymentAmount);
         } else {
             // With creator, split between maker and creator
@@ -215,13 +190,11 @@ contract Escrow is Ownable, ReentrancyGuard {
             escrow.remainingBalance -= (makerShare + creatorPaymentAmount);
             
             // Transfer payment to maker
-            int64 responseCode = hederaTokenService.transferToken(usdcAddress, address(this), escrow.maker, safeUint256ToInt64(makerShare));
-            if (responseCode != int64(HederaResponseCodes.SUCCESS)) revert TokenTransferFailed(responseCode);
+            usdcToken.safeTransfer(escrow.maker, makerShare);
             emit PaymentReleased(escrowId, escrow.maker, makerShare);
             
             // Transfer payment to creator
-            responseCode = hederaTokenService.transferToken(usdcAddress, address(this), escrow.creator, safeUint256ToInt64(creatorPaymentAmount));
-            if (responseCode != int64(HederaResponseCodes.SUCCESS)) revert TokenTransferFailed(responseCode);
+            usdcToken.safeTransfer(escrow.creator, creatorPaymentAmount);
             emit PaymentReleased(escrowId, escrow.creator, creatorPaymentAmount);
         }
         
@@ -236,14 +209,12 @@ contract Escrow is Ownable, ReentrancyGuard {
             escrow.status = STATUS_COMPLETE;
             // Transfer treasury's share to treasury
             if (escrow.remainingBalance > 0 && !escrow.hasCreator) {
-                int64 responseCode = hederaTokenService.transferToken(usdcAddress, address(this), treasuryAddress, safeUint256ToInt64(treasuryShare));
-                if (responseCode != int64(HederaResponseCodes.SUCCESS)) revert TokenTransferFailed(responseCode);
+                usdcToken.safeTransfer(treasuryAddress, treasuryShare);
                 emit PaymentReleased(escrowId, treasuryAddress, treasuryShare);
             }
             // Transfer remaining balance (dust) to treasury
             if (escrow.remainingBalance > 0 && escrow.hasCreator) {
-                int64 responseCode = hederaTokenService.transferToken(usdcAddress, address(this), treasuryAddress, safeUint256ToInt64(escrow.remainingBalance));
-                if (responseCode != int64(HederaResponseCodes.SUCCESS)) revert TokenTransferFailed(responseCode);
+                usdcToken.safeTransfer(treasuryAddress, escrow.remainingBalance);
                 emit PaymentReleased(escrowId, treasuryAddress, escrow.remainingBalance);
                 escrow.remainingBalance = 0;
             }
@@ -299,8 +270,22 @@ contract Escrow is Ownable, ReentrancyGuard {
      * @return Full escrow data
      */
     function getEscrowDetails(uint256 escrowId) external view returns (EscrowData memory) {
-        return escrows[escrowId];
+        EscrowData storage escrow = escrows[escrowId];
+        // Explicitly return each field to ensure proper copying
+        return EscrowData({
+            shopper: escrow.shopper,
+            maker: escrow.maker,
+            creator: escrow.creator,
+            agent: escrow.agent,
+            amount: escrow.amount,
+            nftTokenId: escrow.nftTokenId,
+            milestonesCompleted: escrow.milestonesCompleted,
+            status: escrow.status,
+            remainingBalance: escrow.remainingBalance,
+            hasCreator: escrow.hasCreator
+        });
     }
+
 
     /**
      * @dev Get the escrow ids for a shopper

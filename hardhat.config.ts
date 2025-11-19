@@ -26,6 +26,26 @@ const config: HardhatUserConfig = {
         process.env.CREATOR_PRIVATE_KEY as string,
       ],
     },
+    polygonAmoy: {
+      url: process.env.POLYGON_AMOY_RPC_URL || 'https://rpc-amoy.polygon.technology',
+      chainId: 80002,
+      accounts: [
+        process.env.DEPLOYER_PRIVATE_KEY as string,
+        process.env.SHOPPER_PRIVATE_KEY as string,
+        process.env.MAKER_PRIVATE_KEY as string,
+        process.env.CREATOR_PRIVATE_KEY as string,
+      ],
+    },
+    baseSepolia: {
+      url: process.env.BASE_SEPOLIA_RPC_URL || 'https://sepolia.base.org',
+      chainId: 84532,
+      accounts: [
+        process.env.DEPLOYER_PRIVATE_KEY as string,
+        process.env.SHOPPER_PRIVATE_KEY as string,
+        process.env.MAKER_PRIVATE_KEY as string,
+        process.env.CREATOR_PRIVATE_KEY as string,
+      ],
+    },
   },
 };
 
