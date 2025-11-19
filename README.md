@@ -1,6 +1,6 @@
-# Astra Hedera Escrow & NFT System
+# Astra Escrow & NFT System
 
-A comprehensive blockchain solution built on Hedera Hashgraph that combines escrow functionality with NFT collectibles for the fashion industry. This system enables milestone-based payments for custom fashion work and minting of AI-generated fashion design NFTs.
+A comprehensive blockchain solution that combines escrow functionality with NFT collectibles for the fashion industry. This system enables milestone-based payments for custom fashion work and minting of AI-generated fashion design NFTs. Built on EVM-compatible networks including Base Sepolia, Polygon Amoy, and Hedera Testnet.
 
 ## Architecture Overview
 
@@ -15,7 +15,7 @@ The system consists of three main smart contracts:
 ### Escrow System
 - **Milestone-based Payments**: 3-stage payment system (Shopper Details → Outfit Made → Outfit Delivered)
 - **Multi-party Support**: Shoppers, Makers, Creators, Treasury, and Agents
-- **USDC Integration**: Built-in Hedera Token Service integration for USDC payments
+- **USDC Integration**: ERC20 USDC token integration for payments across all supported networks
 - **Automatic Distribution**: Smart contract automatically distributes payments based on predefined percentages
 - **Security**: ReentrancyGuard and Ownable patterns for secure operations
 
@@ -31,17 +31,26 @@ The system consists of three main smart contracts:
 ### Prerequisites
 
 - Node.js 18+
-- Access to Hedera testnet
-- Testnet USDC tokens from [Circle Faucet](https://faucet.circle.com/)
-- Testnet HBAR from [Hedera Testnet Faucet](https://portal.hedera.com/faucet)
-- Private key with sufficient testnet HBAR for gas fees
+- Access to one of the supported testnets:
+  - **Base Sepolia** 
+  - **Polygon Amoy**
+  - **Hedera Testnet**
+- Testnet USDC tokens:
+  - **Base Sepolia**: Get USDC from [Circle Faucet](https://faucet.circle.com/)
+  - **Polygon Amoy**: Get USDC from [Circle Faucet](https://faucet.circle.com/) or [Polygon Faucet](https://faucet.polygon.technology/)
+  - **Hedera Testnet**: Get USDC from [Circle Faucet](https://faucet.circle.com/) (Select Hedera Testnet network)
+- Testnet native tokens for gas:
+  - **Base Sepolia**: Get ETH from [Chainlink Faucet](https://faucets.chain.link) or [Alchemy Faucet](https://www.alchemy.com/faucets/base-sepolia)
+  - **Polygon Amoy**: Get MATIC/POL from [Chainlink Faucet](https://faucets.chain.link) or [Polygon Faucet](https://faucet.polygon.technology/)
+  - **Hedera Testnet**: Get HBAR from [Hedera Testnet Faucet](https://portal.hedera.com/faucet)
+- Private key with sufficient testnet tokens for gas fees
 
 ### Installation
 
 ```bash
 # Clone the repository
 git clone <repository-url>
-cd hedera-escrow
+cd astra-hedera-contracts
 
 # Install dependencies
 npm install
@@ -56,20 +65,68 @@ cp .env.example .env
 Create a `.env` file with the following variables:
 
 ```env
-# Hedera Configuration
+# Network Selection (set NETWORK to: baseSepolia, polygonAmoy, or hederaTestnet)
+NETWORK=polygonAmoy
+
+# Base Sepolia Configuration (Chain ID: 84532)
+BASE_SEPOLIA_RPC_URL=https://base-sepolia.g.alchemy.com/v2/{ALCHEMY_API_KEY}
+BASE_SEPOLIA_USDC_TOKEN_ADDRESS=0x036CbD53842c5426634e7929541eC2318f3dCF7e
+
+# Polygon Amoy Configuration (Chain ID: 80002)
+POLYGON_AMOY_RPC_URL=https://rpc-amoy.polygon.technology
+POLYGON_AMOY_USDC_TOKEN_ADDRESS=0x41e94eb019c0762f9bfcf9fb1e58725bfb0e7582
+
+# Hedera Testnet Configuration (Chain ID: 296)
 HEDERA_RPC_URL=https://testnet.hashio.io/api
 HEDERA_OPERATOR_PRIVATE_KEY=your_private_key_here
 HEDERA_ACCOUNT_ID=your_hedera_account_id
-
-# Token Configuration
 HEDERA_USDC_TOKEN_ID=0.0.429274
 HEDERA_USDC_TOKEN_ADDRESS=0x0000000000000000000000000000000000068cda
 HEDERA_TOKEN_SERVICE_ADDRESS=0x0000000000000000000000000000000000000167
 
+# Deployer Private Key (used for all networks)
+DEPLOYER_PRIVATE_KEY=your_deployer_private_key_here
+
+# Test Account Private Keys (optional, for testing)
+SHOPPER_PRIVATE_KEY=your_shopper_private_key_here
+MAKER_PRIVATE_KEY=your_maker_private_key_here
+CREATOR_PRIVATE_KEY=your_creator_private_key_here
+AGENT_PRIVATE_KEY=your_agent_private_key_here
+
 # Contract Addresses (set after deployment)
-ASTRA_NFT_COLLECTIBLE_CONTRACT_ADDRESS=0xF55b52C237a946eDaE2988B561004FfCb880EC39
+ASTRA_NFT_COLLECTIBLE_CONTRACT_ADDRESS=0xC9A10fec03BDAec6298fCC99081c1D899B30f867 // Polygon Amoy
+ESCROW_CONTRACT_ADDRESS=0x99E92fe79e467bc85B77d86aaCb34C19f86ee64C // Polygon Amoy
 ASTRA_TREASURY_ADDRESS=your_treasury_address
 ```
+
+### Supported Networks
+
+#### Base Sepolia
+- **Chain ID**: 84532
+- **RPC URL**: `https://base-sepolia.g.alchemy.com/v2/{ALCHEMY_API_KEY}` | `https://sepolia.base.org`
+- **Explorer**: [Base Sepolia Blockscout Explorer](https://base-sepolia.blockscout.com/) or [Base Sepolia Explorer](https://sepolia.basescan.org/)
+- **USDC Token**: `0x036CbD53842c5426634e7929541eC2318f3dCF7e`
+- **Faucets**:
+  - ETH: [Chainlink Faucet](https://faucets.chain.link) or [Alchemy Faucet](https://www.alchemy.com/faucets/base-sepolia)
+  - USDC: [Circle Faucet](https://faucet.circle.com/)
+
+#### Polygon Amoy
+- **Chain ID**: 80002
+- **RPC URL**: `https://rpc-amoy.polygon.technology`
+- **Explorer**: [Polygon Amoy Explorer](https://amoy.polygonscan.com/)
+- **USDC Token**: `0x41e94eb019c0762f9bfcf9fb1e58725bfb0e7582`
+- **Faucets**:
+  - MATIC/POL: [Chainlink Faucet](https://faucets.chain.link) or [Polygon Faucet](https://faucet.polygon.technology/)
+  - USDC: [Circle Faucet](https://faucet.circle.com/) or [Polygon Faucet](https://faucet.polygon.technology/)
+
+#### Hedera Testnet 
+- **Chain ID**: 296
+- **RPC URL**: `https://testnet.hashio.io/api`
+- **Explorer**: [Hedera Explorer](https://hashscan.io/testnet)
+- **USDC Token**: `0x0000000000000000000000000000000000068cda`
+- **Faucets**:
+  - HBAR: [Hedera Testnet Faucet](https://portal.hedera.com/faucet)
+  - USDC: [Circle Faucet](https://faucet.circle.com/)
 
 ## Available Scripts
 
@@ -120,8 +177,8 @@ npm run run:nft-collectible
 - `getEscrowDetails(uint256 escrowId)`: Retrieve escrow information
 
 **Payment Distribution:**
-- Treasury: 10%
-- Maker: 65%
+- Treasury: 10% (if maker only)
+- Maker: 65% (if creator exists) otherwise 90%
 - Creator: 35%
 
 ### AstraNFTCollectible Contract
@@ -130,10 +187,9 @@ npm run run:nft-collectible
 - `mintNFTs(...)`: Batch mint NFTs with custom metadata
 - `setBaseURI(string)`: Set IPFS base URI for metadata
 - `transferNFT(address, uint256)`: Transfer with ownership tracking
-- `updateDesignName/FabricType/Prompt/Image(...)`: Update NFT metadata
+- `updateDesignName/Prompt/Image(...)`: Update NFT metadata
 
 **Constants:**
-- `MAX_SUPPLY`: 100 NFTs
 - `MAX_PER_MINT`: 10 NFTs per transaction
 - `MAX_PREVIOUS_OWNERS`: 100 previous owners tracked
 - `MAX_USERS_PER_DESIGN`: 100 users per design
@@ -141,37 +197,50 @@ npm run run:nft-collectible
 ## Project Structure
 
 ```
-hedera-escrow/
-├── contracts/                 # Smart contracts
-│   ├── Escrow.sol            # Main escrow contract
-│   ├── AstraNFT.sol          # Individual NFT contract
-│   ├── AstraNFTCollectible.sol # Batch NFT contract
-│   └── IAstraNFT.sol         # NFT interface
-├── scripts/                   # Deployment and interaction scripts
-│   ├── deploy.ts             # Escrow deployment
-│   ├── deploy-nft.ts         # NFT deployment
-│   ├── deploy-nft-collectible.ts # Collectible deployment
-│   ├── run-escrow.ts         # Escrow operations
-│   ├── run-nft.ts            # NFT operations
-│   └── run-nft-collectible.ts # Collectible operations
-├── test/                      # Test files
-├── docs/                      # Documentation
-│   └── BACKEND_ENGINEER_GUIDE.md # Integration guide
-├── artifacts/                 # Compiled contracts
-├── cache/                     # Hardhat cache
-└── typechain-types/           # TypeScript types
+astra-hedera-contracts/
+├── contracts/                      # Smart contracts
+│   ├── Escrow.sol                 # Main escrow contract
+│   ├── AstraNFT.sol               # Individual NFT contract
+│   ├── AstraNFTCollectible.sol    # Batch NFT contract
+│   ├── IAstraNFT.sol              # NFT interface
+│   └── IAstraNFTCollectible.sol   # NFT collectible interface
+├── scripts/                        # Deployment and interaction scripts
+│   ├── deploy-escrow.ts           # Escrow contract deployment
+│   ├── deploy-nft.ts              # NFT contract deployment
+│   ├── deploy-nft-collectible.ts  # NFT collectible contract deployment
+│   ├── integration-test.ts        # Full integration test suite
+│   ├── run-escrow.ts              # Escrow operations
+│   ├── run-nft.ts                 # NFT operations
+│   ├── run-nft-collectible.ts     # NFT collectible operations
+│   ├── getDesignIdStats.ts        # Design ID statistics utility
+│   ├── hedera.ts                  # Hedera-specific utilities
+│   ├── post-deploy.ts             # Post-deployment setup
+│   ├── test-listing.ts            # NFT listing tests
+│   └── test-batch-listing.ts      # Batch listing tests
+├── test/                           # Test files
+│   └── Escrow.ts                  # Escrow contract tests
+├── docs/                           # Documentation
+│   └── INTEGRATION_GUIDE.md       # Backend integration guide
+├── utils/                          # Utility functions
+│   └── getDesignIdStats.ts        # Design ID statistics helper
+├── CHANGELOG.md                    # Project changelog
+├── hardhat.config.ts               # Hardhat configuration
+├── tsconfig.json                   # TypeScript configuration
+├── package.json                    # Project dependencies
+└── README.md                       # This file
 ```
 
 ## Integration Guide
 
-For detailed backend integration instructions, including IPFS/Pinata setup and NFT metadata management, see the [Backend Engineer Guide](docs/BACKEND_ENGINEER_GUIDE.md).
+For detailed backend integration instructions, including IPFS/Pinata setup and NFT metadata management, see the [Integration Guide](docs/INTEGRATION_GUIDE.md).
 
 ### Key Integration Points:
 
 1. **IPFS/Pinata V2**: Upload NFT images and metadata
 2. **Metadata Folder Structure**: Organize metadata files for base token URI
 3. **Batch Operations**: Efficient batch minting and asset uploads
-4. **USDC Payments**: Hedera Token Service integration
+4. **USDC Payments**: ERC20 token integration for payments
+5. **Multi-Network Support**: Deploy and interact with contracts on Base Sepolia, Polygon Amoy, or Hedera Testnet
 
 ## Testing
 
@@ -189,10 +258,11 @@ npx hardhat test test/Escrow.ts
 ## Important Notes
 
 ### Security Considerations
-- Always test on Hedera testnet before mainnet deployment
-- Ensure proper USDC token association before operations
-- Verify contract addresses and configurations
+- Always test on testnet (Base Sepolia recommended) before mainnet deployment
+- Ensure proper USDC token approvals before operations
+- Verify contract addresses and network configurations
 - Use secure private key management
+- For Hedera: Ensure proper USDC token association before operations
 
 ### Gas Optimization
 - Contracts use Solidity 0.8.28 with optimizer enabled
@@ -228,4 +298,4 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 For questions and support:
 - Create an issue in the repository
 - Check the documentation in the `docs/` folder
-- Review the Backend Engineer Guide for integration help
+- Review the [Integration Guide](docs/INTEGRATION_GUIDE.md) for integration help
