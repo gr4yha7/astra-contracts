@@ -1,5 +1,5 @@
 {
-  "name": "hedera-escrow",
+  "name": "astra-contracts",
   "version": "1.0.0",
   "scripts": {
     "test": "npx hardhat test",
@@ -20,7 +20,7 @@
   "keywords": [],
   "author": "",
   "license": "MIT",
-  "description": "Astra Escrow & NFT contracts on Hedera blockchain.",
+  "description": "Astra Escrow & NFT contracts on EVM-compatible networks.",
   "dependencies": {
     "hardhat": "^2.26.3"
   },
